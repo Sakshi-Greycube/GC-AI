@@ -8,24 +8,25 @@ app_license = "mit"
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["frappe_assistant_core"]
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "gc_ai",
-# 		"logo": "/assets/gc_ai/logo.png",
-# 		"title": "GC AI",
-# 		"route": "/gc_ai",
-# 		"has_permission": "gc_ai.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "gc_ai",
+		"logo": "/assets/gc_ai/logo.png",
+		"title": "GC AI",
+		"route": "/app/gc-ai",
+		"has_permission": "gc_ai.api.permission.has_app_permission",
+	}
+]
 
 # Includes in <head>
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/gc_ai/css/gc_ai.css"
+app_include_css = ["gc_ai.bundle.css"]
+
 # app_include_js = "/assets/gc_ai/js/gc_ai.js"
 
 # include js, css files in header of web template
@@ -82,8 +83,8 @@ app_license = "mit"
 # Installation
 # ------------
 
-# before_install = "gc_ai.install.before_install"
-# after_install = "gc_ai.install.after_install"
+after_install = "gc_ai.install.after_install"
+after_migrate = "gc_ai.install.after_migrate"
 
 # Uninstallation
 # ------------

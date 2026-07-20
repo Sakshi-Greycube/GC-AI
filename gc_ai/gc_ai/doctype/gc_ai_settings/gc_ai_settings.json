@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "creation": "2026-07-17 00:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "providers_tab",
+  "anthropic_section",
+  "enable_anthropic",
+  "anthropic_api_key",
+  "openai_column_break",
+  "openai_section",
+  "enable_openai",
+  "openai_api_key",
+  "models_tab",
+  "models",
+  "default_model",
+  "behavior_tab",
+  "system_prompt",
+  "max_tool_iterations",
+  "cost_section",
+  "effort",
+  "history_limit",
+  "column_break_cost",
+  "max_output_tokens",
+  "access_tab",
+  "restrict_to_role",
+  "allowed_role"
+ ],
+ "fields": [
+  {
+   "fieldname": "providers_tab",
+   "fieldtype": "Tab Break",
+   "label": "Providers"
+  },
+  {
+   "fieldname": "anthropic_section",
+   "fieldtype": "Section Break",
+   "label": "Anthropic (Claude)"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_anthropic",
+   "fieldtype": "Check",
+   "label": "Enable Anthropic"
+  },
+  {
+   "depends_on": "enable_anthropic",
+   "fieldname": "anthropic_api_key",
+   "fieldtype": "Password",
+   "label": "Anthropic API Key",
+   "mandatory_depends_on": "enable_anthropic"
+  },
+  {
+   "fieldname": "openai_column_break",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "openai_section",
+   "fieldtype": "Section Break",
+   "label": "OpenAI"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_openai",
+   "fieldtype": "Check",
+   "label": "Enable OpenAI"
+  },
+  {
+   "depends_on": "enable_openai",
+   "fieldname": "openai_api_key",
+   "fieldtype": "Password",
+   "label": "OpenAI API Key",
+   "mandatory_depends_on": "enable_openai"
+  },
+  {
+   "fieldname": "models_tab",
+   "fieldtype": "Tab Break",
+   "label": "Models"
+  },
+  {
+   "description": "Models the AI chat page will let users pick from. Provider must be enabled above for a model to be usable.",
+   "fieldname": "models",
+   "fieldtype": "Table",
+   "label": "Available Models",
+   "options": "GC AI Model"
+  },
+  {
+   "fieldname": "default_model",
+   "fieldtype": "Select",
+   "label": "Default Model"
+  },
+  {
+   "fieldname": "behavior_tab",
+   "fieldtype": "Tab Break",
+   "label": "Behavior"
+  },
+  {
+   "default": "You are GC AI, an assistant embedded in a Frappe ERP site. You can read and modify the site's data through the tools provided, but every action runs strictly under the permissions of the current logged-in user ({{ user }}) — you cannot see or change anything that user is not allowed to. Be concise, confirm before destructive actions (delete, submit, cancel), and clearly state when a request was blocked by permissions.",
+   "fieldname": "system_prompt",
+   "fieldtype": "Text",
+   "label": "System Prompt"
+  },
+  {
+   "default": "12",
+   "description": "Safety cap on how many tool-call round-trips a single reply may take before the AI is forced to respond with text.",
+   "fieldname": "max_tool_iterations",
+   "fieldtype": "Int",
+   "label": "Max Tool Iterations"
+  },
+  {
+   "fieldname": "cost_section",
+   "fieldtype": "Section Break",
+   "label": "Token Cost Controls"
+  },
+  {
+   "default": "Medium",
+   "description": "How hard Claude thinks before answering. Lower = fewer thinking tokens and cheaper simple lookups, at some risk of under-thinking harder requests. Anthropic only — OpenAI's chat models don't expose this.",
+   "fieldname": "effort",
+   "fieldtype": "Select",
+   "label": "Anthropic Effort",
+   "options": "Low\nMedium\nHigh\nMax"
+  },
+  {
+   "default": "20",
+   "description": "How many prior messages in a conversation are resent as context on each new turn. Lower = cheaper long conversations, at the cost of the AI \"forgetting\" older turns sooner.",
+   "fieldname": "history_limit",
+   "fieldtype": "Int",
+   "label": "History Messages Sent"
+  },
+  {
+   "fieldname": "column_break_cost",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "4096",
+   "description": "Hard ceiling on a single reply's output tokens. Doesn't affect the cost of short answers (they already stop on their own) — just caps the worst case.",
+   "fieldname": "max_output_tokens",
+   "fieldtype": "Int",
+   "label": "Max Output Tokens"
+  },
+  {
+   "fieldname": "access_tab",
+   "fieldtype": "Tab Break",
+   "label": "Access"
+  },
+  {
+   "default": "0",
+   "description": "If enabled, only users with the role below (or System Manager) can open the GC AI chat page.",
+   "fieldname": "restrict_to_role",
+   "fieldtype": "Check",
+   "label": "Restrict Access to a Role"
+  },
+  {
+   "depends_on": "restrict_to_role",
+   "fieldname": "allowed_role",
+   "fieldtype": "Link",
+   "label": "Allowed Role",
+   "options": "Role"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-07-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "GC AI",
+ "name": "GC AI Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
