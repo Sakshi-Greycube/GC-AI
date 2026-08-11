@@ -72,6 +72,7 @@ def get_messages(conversation: str):
 		filters={"conversation": conversation},
 		fields=[
 			"name",
+			"user",
 			"model",
 			"prompt",
 			"response",
@@ -80,6 +81,7 @@ def get_messages(conversation: str):
 			"output_tokens",
 			"cache_creation_tokens",
 			"cache_read_tokens",
+			"total_tokens",
 			"creation",
 		],
 		order_by="creation asc",
@@ -173,6 +175,7 @@ def send_message(conversation: str, content: str, model: str | None = None):
 			{
 				"doctype": "GC AI Message",
 				"conversation": conversation,
+				"user": frappe.session.user,
 				"model": f"{provider}:{model_id}",
 				"prompt": content,
 				"response": f"Something went wrong talking to {provider}: {e}",
@@ -200,6 +203,7 @@ def send_message(conversation: str, content: str, model: str | None = None):
 		{
 			"doctype": "GC AI Message",
 			"conversation": conversation,
+			"user": frappe.session.user,
 			"model": f"{provider}:{model_id}",
 			"prompt": content,
 			"response": result["text"],
@@ -208,6 +212,7 @@ def send_message(conversation: str, content: str, model: str | None = None):
 			"output_tokens": usage.get("output_tokens") or 0,
 			"cache_creation_tokens": usage.get("cache_creation_tokens") or 0,
 			"cache_read_tokens": usage.get("cache_read_tokens") or 0,
+			"total_tokens": sum(usage.values()),
 		}
 	).insert(ignore_permissions=True)
 

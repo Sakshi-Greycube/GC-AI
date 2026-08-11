@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\":\"OLEdnuWvvc\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">GC AI</span>\",\"col\":12}},{\"id\":\"MpeeJBTQd7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Go To GC AI\",\"col\":3}},{\"id\":\"YpxKUxVME3\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":4}},{\"id\":\"Y_ngUShQgO\",\"type\":\"card\",\"data\":{\"card_name\":\"Doctype\",\"col\":4}},{\"id\":\"tzmy7jS7x4\",\"type\":\"card\",\"data\":{\"card_name\":\"Report\",\"col\":4}}]",
+ "content": "[{\"id\":\"OLEdnuWvvc\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">GC AI</span>\",\"col\":12}},{\"id\":\"MpeeJBTQd7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Go To GC AI\",\"col\":3}},{\"id\":\"T6TFc24PyB\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"AI FAQ\",\"col\":3}},{\"id\":\"WDxx9_l3E-\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"YpxKUxVME3\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":4}},{\"id\":\"Y_ngUShQgO\",\"type\":\"card\",\"data\":{\"card_name\":\"Doctype\",\"col\":4}},{\"id\":\"_ddysFjSeI\",\"type\":\"card\",\"data\":{\"card_name\":\"Report\",\"col\":4}}]",
  "creation": "2026-08-10 17:26:16.042452",
  "custom_blocks": [],
  "docstatus": 0,
@@ -72,17 +72,16 @@
   },
   {
    "hidden": 0,
-   "is_query_report": 0,
+   "is_query_report": 1,
    "label": "AI Token Usage Report",
    "link_count": 0,
    "link_to": "AI Token Usage Report",
    "link_type": "Report",
    "onboard": 0,
-   "report_ref_doctype": "GC AI Message",
    "type": "Link"
   }
  ],
- "modified": "2026-08-10 17:29:31.696728",
+ "modified": "2026-08-11 15:49:41.651037",
  "modified_by": "Administrator",
  "module": "GC AI",
  "name": "AI",
@@ -98,8 +97,16 @@
    "color": "Grey",
    "doc_view": "List",
    "label": "Go To GC AI",
-   "type": "URL",
+   "link_to": "gc-ai",
+   "type": "Page",
    "url": "/app/gc-ai"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "AI FAQ",
+   "link_to": "gc-ai-faq",
+   "type": "Page"
   }
  ],
  "title": "AI"

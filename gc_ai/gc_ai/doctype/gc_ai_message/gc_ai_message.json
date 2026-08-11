@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "conversation",
+  "user",
   "model",
   "column_break_1",
   "is_error",
@@ -18,7 +19,8 @@
   "output_tokens",
   "column_break_tokens",
   "cache_creation_tokens",
-  "cache_read_tokens"
+  "cache_read_tokens",
+  "total_tokens"
  ],
  "fields": [
   {
@@ -28,6 +30,15 @@
    "in_standard_filter": 1,
    "label": "Conversation",
    "options": "GC AI Conversation",
+   "reqd": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "User",
+   "options": "User",
+   "read_only": 1,
    "reqd": 1
   },
   {
@@ -107,6 +118,15 @@
    "fieldname": "cache_read_tokens",
    "fieldtype": "Int",
    "label": "Cache Read Tokens",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "input + output + cache creation + cache read tokens for this turn.",
+   "fieldname": "total_tokens",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Total Tokens",
    "read_only": 1
   }
  ],
