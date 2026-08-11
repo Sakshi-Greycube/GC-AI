@@ -60,22 +60,46 @@ def list_conversations():
 
 @frappe.whitelist()
 def get_messages(conversation: str):
+	"""One row per turn: the user's prompt, the assistant's reply, and every
+	tool call in between, all in a single GC AI Message doc — see send_message.
+	Tool calls live in the child table GC AI Tool Call; frappe.get_all doesn't
+	join child tables automatically, so they're fetched in one extra query and
+	grouped onto their parent message here.
+	"""
 	_get_owned_conversation(conversation)
-	return frappe.get_all(
+	messages = frappe.get_all(
 		"GC AI Message",
 		filters={"conversation": conversation},
 		fields=[
 			"name",
-			"role",
-			"content",
+			"model",
+			"prompt",
+			"response",
 			"is_error",
-			"tool_name",
-			"tool_input_json",
-			"tool_result_json",
+			"input_tokens",
+			"output_tokens",
+			"cache_creation_tokens",
+			"cache_read_tokens",
 			"creation",
 		],
 		order_by="creation asc",
 	)
+	if not messages:
+		return messages
+
+	tool_calls = frappe.get_all(
+		"GC AI Tool Call",
+		filters={"parent": ["in", [m.name for m in messages]]},
+		fields=["parent", "tool_name", "input_json", "result_json", "is_error"],
+		order_by="parent asc, idx asc",
+	)
+	by_parent: dict[str, list] = {}
+	for tc in tool_calls:
+		by_parent.setdefault(tc.parent, []).append(tc)
+
+	for m in messages:
+		m["tool_calls"] = by_parent.get(m.name, [])
+	return messages
 
 
 @frappe.whitelist()
@@ -89,7 +113,13 @@ def rename_conversation(conversation: str, title: str):
 @frappe.whitelist()
 def delete_conversation(conversation: str):
 	_get_owned_conversation(conversation)
-	frappe.db.delete("GC AI Message", {"conversation": conversation})
+	# frappe.db.delete is a raw bulk DELETE, not the ORM — it won't cascade to
+	# child tables, so GC AI Tool Call rows need clearing explicitly first or
+	# they'd be orphaned (parent pointing at a deleted GC AI Message).
+	message_names = frappe.get_all("GC AI Message", filters={"conversation": conversation}, pluck="name")
+	if message_names:
+		frappe.db.delete("GC AI Tool Call", {"parent": ["in", message_names]})
+		frappe.db.delete("GC AI Message", {"name": ["in", message_names]})
 	frappe.delete_doc("GC AI Conversation", conversation, ignore_permissions=True, delete_permanently=True)
 	return {"deleted": True}
 
@@ -112,18 +142,12 @@ def send_message(conversation: str, content: str, model: str | None = None):
 
 	api_key = settings.get_provider_api_key(provider)
 
-	user_msg = frappe.get_doc(
-		{
-			"doctype": "GC AI Message",
-			"conversation": conversation,
-			"role": "User",
-			"content": content,
-		}
-	).insert(ignore_permissions=True)
-
-	# Includes the message just inserted above, since it's already visible
-	# within this same DB transaction.
+	# Prior turns only — this turn's own prompt isn't a saved doc yet (the
+	# whole turn, prompt through tool calls through reply, becomes ONE GC AI
+	# Message doc below, once it's actually finished), so it's appended to
+	# the in-memory history here instead of being read back from the DB.
 	history = _build_history(conversation, limit=cint(settings.history_limit) or 20)
+	history.append({"role": "user", "content": content})
 	base_prompt = (settings.system_prompt or "").replace("{{ user }}", frappe.session.user)
 	system_prompt = f"{base_prompt}\n\n{_context_header()}"
 
@@ -145,59 +169,61 @@ def send_message(conversation: str, content: str, model: str | None = None):
 		)
 	except Exception as e:
 		frappe.log_error(title="GC AI turn failed", message=frappe.get_traceback())
-		error_msg = frappe.get_doc(
+		msg = frappe.get_doc(
 			{
 				"doctype": "GC AI Message",
 				"conversation": conversation,
-				"role": "Assistant",
-				"content": f"Something went wrong talking to {provider}: {e}",
+				"model": f"{provider}:{model_id}",
+				"prompt": content,
+				"response": f"Something went wrong talking to {provider}: {e}",
 				"is_error": 1,
 			}
 		).insert(ignore_permissions=True)
 		conv.model = f"{provider}:{model_id}"
 		conv.last_message_at = now_datetime()
-		conv.message_count = (conv.message_count or 0) + 2
+		conv.message_count = (conv.message_count or 0) + 1
 		conv.save(ignore_permissions=True)
 		_safe_publish(conversation, {"type": "error", "message": str(e)})
-		return {"user_message": user_msg.name, "assistant_message": error_msg.name, "error": str(e)}
+		return {"message": msg.name, "error": str(e)}
 
-	tool_messages = []
-	for call in result["tool_calls"]:
-		tm = frappe.get_doc(
-			{
-				"doctype": "GC AI Message",
-				"conversation": conversation,
-				"role": "Tool",
-				"tool_name": call["name"],
-				"tool_input_json": frappe.as_json(call["input"]),
-				"tool_result_json": frappe.as_json(call["result"]),
-				"is_error": 0 if call["result"].get("success") else 1,
-			}
-		).insert(ignore_permissions=True)
-		tool_messages.append(tm.name)
-
-	assistant_msg = frappe.get_doc(
+	usage = result.get("usage") or {}
+	tool_call_rows = [
+		{
+			"tool_name": call["name"],
+			"input_json": frappe.as_json(call["input"]),
+			"result_json": frappe.as_json(call["result"]),
+			"is_error": 0 if call["result"].get("success") else 1,
+		}
+		for call in result["tool_calls"]
+	]
+	msg = frappe.get_doc(
 		{
 			"doctype": "GC AI Message",
 			"conversation": conversation,
-			"role": "Assistant",
-			"content": result["text"],
+			"model": f"{provider}:{model_id}",
+			"prompt": content,
+			"response": result["text"],
+			"tool_calls": tool_call_rows,
+			"input_tokens": usage.get("input_tokens") or 0,
+			"output_tokens": usage.get("output_tokens") or 0,
+			"cache_creation_tokens": usage.get("cache_creation_tokens") or 0,
+			"cache_read_tokens": usage.get("cache_read_tokens") or 0,
 		}
 	).insert(ignore_permissions=True)
 
 	conv.model = f"{provider}:{model_id}"
 	conv.last_message_at = now_datetime()
-	conv.message_count = (conv.message_count or 0) + 2 + len(tool_messages)
+	conv.message_count = (conv.message_count or 0) + 1
+	conv.total_tokens = (conv.total_tokens or 0) + sum(usage.values())
 	if conv.title in (None, "", "New chat"):
 		conv.title = content[:60]
 	conv.save(ignore_permissions=True)
 
-	_safe_publish(conversation, {"type": "done", "assistant_message": assistant_msg.name})
+	_safe_publish(conversation, {"type": "done", "message": msg.name})
 
 	return {
-		"user_message": user_msg.name,
-		"assistant_message": assistant_msg.name,
-		"tool_messages": tool_messages,
+		"message": msg.name,
+		"tool_calls": result["tool_calls"],
 		"text": result["text"],
 		"title": conv.title,
 	}
@@ -215,11 +241,10 @@ def _context_header() -> str:
 	"""
 	today = now_datetime().strftime("%Y-%m-%d (%A)")
 	return (
-		f"Current date: {today}, site time zone: {get_system_timezone()}. Treat this as "
-		f"authoritative \"today\" for any relative date in the user's request.\n\n"
-		f"When using tools that return lists (e.g. list_documents), request only the fields "
-		f"you actually need and a reasonable limit — don't fetch entire tables when the user "
-		f"asked a narrow question."
+		f"Today: {today}, timezone: {get_system_timezone()} — use as authoritative "
+		f'"today" for relative dates.\n\n'
+		f"For list-returning tools (e.g. list_documents), request only needed fields "
+		f"and a reasonable limit — avoid fetching whole tables for narrow questions."
 	)
 
 
@@ -247,17 +272,26 @@ def _split_model(model_value: str | None):
 
 def _build_history(conversation: str, limit: int = 20):
 	# order_by desc + limit, then reverse: this gets the most RECENT `limit`
-	# messages in chronological order. (asc + limit would silently keep the
-	# OLDEST messages once a conversation grows past `limit` — backwards.)
+	# turns in chronological order. (asc + limit would silently keep the
+	# OLDEST turns once a conversation grows past `limit` — backwards.) Tool
+	# calls aren't replayed into cross-turn history — same as before this
+	# became one doc per turn — only the prompt/response text the model
+	# actually needs to remember the conversation.
 	rows = frappe.get_all(
 		"GC AI Message",
-		filters={"conversation": conversation, "role": ["in", ["User", "Assistant"]]},
-		fields=["role", "content"],
+		filters={"conversation": conversation},
+		fields=["prompt", "response"],
 		order_by="creation desc",
 		limit_page_length=limit,
 	)
 	rows.reverse()
-	return [{"role": r.role.lower(), "content": r.content} for r in rows if r.content]
+	history = []
+	for r in rows:
+		if r.prompt:
+			history.append({"role": "user", "content": r.prompt})
+		if r.response:
+			history.append({"role": "assistant", "content": r.response})
+	return history
 
 
 def _safe_publish(conversation: str, event: dict):

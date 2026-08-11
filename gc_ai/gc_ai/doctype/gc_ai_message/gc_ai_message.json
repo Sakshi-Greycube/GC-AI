@@ -6,14 +6,19 @@
  "engine": "InnoDB",
  "field_order": [
   "conversation",
-  "role",
+  "model",
   "column_break_1",
   "is_error",
-  "content",
+  "prompt",
+  "response",
   "tool_section",
-  "tool_name",
-  "tool_input_json",
-  "tool_result_json"
+  "tool_calls",
+  "token_section",
+  "input_tokens",
+  "output_tokens",
+  "column_break_tokens",
+  "cache_creation_tokens",
+  "cache_read_tokens"
  ],
  "fields": [
   {
@@ -26,12 +31,12 @@
    "reqd": 1
   },
   {
-   "fieldname": "role",
-   "fieldtype": "Select",
+   "description": "\"Provider:model_id\" this turn was actually answered with, e.g. Anthropic:claude-opus-4-8 — kept per-turn since a conversation's model can change between messages.",
+   "fieldname": "model",
+   "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Role",
-   "options": "User\nAssistant\nTool",
-   "reqd": 1
+   "label": "Model",
+   "read_only": 1
   },
   {
    "fieldname": "column_break_1",
@@ -44,30 +49,65 @@
    "label": "Is Error"
   },
   {
-   "fieldname": "content",
+   "fieldname": "prompt",
    "fieldtype": "Long Text",
-   "label": "Content"
+   "label": "Prompt",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "response",
+   "fieldtype": "Long Text",
+   "label": "Response"
   },
   {
    "collapsible": 1,
    "fieldname": "tool_section",
    "fieldtype": "Section Break",
-   "label": "Tool Call"
+   "label": "Tool Calls"
   },
   {
-   "fieldname": "tool_name",
-   "fieldtype": "Data",
-   "label": "Tool Name"
+   "fieldname": "tool_calls",
+   "fieldtype": "Table",
+   "label": "Tool Calls",
+   "options": "GC AI Tool Call"
   },
   {
-   "fieldname": "tool_input_json",
-   "fieldtype": "Long Text",
-   "label": "Tool Input (JSON)"
+   "collapsible": 1,
+   "fieldname": "token_section",
+   "fieldtype": "Section Break",
+   "label": "Token Usage"
   },
   {
-   "fieldname": "tool_result_json",
-   "fieldtype": "Long Text",
-   "label": "Tool Result (JSON)"
+   "default": "0",
+   "fieldname": "input_tokens",
+   "fieldtype": "Int",
+   "label": "Input Tokens",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "output_tokens",
+   "fieldtype": "Int",
+   "label": "Output Tokens",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_tokens",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "cache_creation_tokens",
+   "fieldtype": "Int",
+   "label": "Cache Creation Tokens",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "cache_read_tokens",
+   "fieldtype": "Int",
+   "label": "Cache Read Tokens",
+   "read_only": 1
   }
  ],
  "links": [],

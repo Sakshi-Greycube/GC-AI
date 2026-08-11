@@ -7,10 +7,15 @@ gc_ai.api.chat can treat both providers identically.
 
 No cache_control here — OpenAI caches automatically (no API param needed) for
 any request whose prompt prefix is >=1024 tokens and byte-identical to a
-recent prior request on the same key. That's exactly what the date-only (not
-timestamped) system prompt from gc_ai.api.chat._context_header enables: the
-system+tools+history prefix stays stable across a whole day of messages
-instead of invalidating on every single request.
+recent prior request on the same key. The date-only (not timestamped) system
+prompt from gc_ai.api.chat._context_header helps that hold across a whole
+day of messages — except for `tools`, which now varies per turn (see
+tool_bridge.select_tool_names): OpenAI has no equivalent to Anthropic's
+server-side Tool Search Tool, so instead of always sending all ~20 tool
+schemas (cacheable but a much bigger prefix), each turn only sends the tools
+a local keyword match against the user's message thinks are relevant. That
+trades some cache-hit rate for a substantially smaller payload most turns —
+worth it here since the tool list typically shrinks by more than half.
 """
 
 import json
@@ -40,8 +45,9 @@ def run_turn(
 	messages: list[dict] = [{"role": "system", "content": system_prompt}]
 	messages += [{"role": m["role"], "content": m["content"]} for m in history]
 	all_tool_calls: list[dict] = []
-	tools = tool_bridge.get_tools_for_provider("OpenAI")
+	tools = tool_bridge.get_tools_for_provider("OpenAI", query=tool_bridge.latest_user_content(history))
 
+	usage = {"input_tokens": 0, "output_tokens": 0, "cache_creation_tokens": 0, "cache_read_tokens": 0}
 	final_text = ""
 	for _ in range(max(1, max_tool_iterations)):
 		stream = client.chat.completions.create(
@@ -50,12 +56,22 @@ def run_turn(
 			messages=messages,
 			tools=tools or None,
 			stream=True,
+			stream_options={"include_usage": True},
 		)
 
 		text_parts: list[str] = []
 		pending_calls: dict[int, dict] = {}
 
 		for chunk in stream:
+			# The usage-only chunk (present because of stream_options above) has
+			# an empty choices list — nothing to read a delta off of.
+			if chunk.usage:
+				usage["input_tokens"] += chunk.usage.prompt_tokens
+				usage["output_tokens"] += chunk.usage.completion_tokens
+				cached = getattr(chunk.usage.prompt_tokens_details, "cached_tokens", None) or 0
+				usage["cache_read_tokens"] += cached
+			if not chunk.choices:
+				continue
 			delta = chunk.choices[0].delta
 			if delta.content:
 				text_parts.append(delta.content)
@@ -110,4 +126,4 @@ def run_turn(
 	else:
 		final_text = final_text or "I ran out of tool-call iterations before finishing. Please try rephrasing or breaking the request into smaller steps."
 
-	return {"text": final_text, "tool_calls": all_tool_calls}
+	return {"text": final_text, "tool_calls": all_tool_calls, "usage": usage}

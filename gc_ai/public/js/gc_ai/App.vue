@@ -118,8 +118,9 @@ async function sendMessage(text) {
 
 	messages.value.push({
 		name: `local-${Date.now()}`,
-		role: "User",
-		content: text,
+		prompt: text,
+		response: "",
+		tool_calls: [],
 	});
 
 	sending.value = true;

@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-07-17 00:00:00.000000",
+ "creation": "2026-07-17 00:00:00",
  "doctype": "DocType",
  "document_type": "Setup",
  "engine": "InnoDB",
@@ -97,7 +97,7 @@
    "label": "Behavior"
   },
   {
-   "default": "You are GC AI, an assistant embedded in a Frappe ERP site. You can read and modify the site's data through the tools provided, but every action runs strictly under the permissions of the current logged-in user ({{ user }}) — you cannot see or change anything that user is not allowed to. Be concise, confirm before destructive actions (delete, submit, cancel), and clearly state when a request was blocked by permissions.",
+   "default": "You are GC AI, an assistant embedded in a Frappe ERP site. You can read and modify the site's data through the tools provided, but every action runs strictly under the permissions of the current logged-in user ({{ user }}) \u2014 you cannot see or change anything that user is not allowed to. Be concise, confirm before destructive actions (delete, submit, cancel), and clearly state when a request was blocked by permissions.",
    "fieldname": "system_prompt",
    "fieldtype": "Text",
    "label": "System Prompt"
@@ -115,19 +115,19 @@
    "label": "Token Cost Controls"
   },
   {
-   "default": "Medium",
-   "description": "How hard Claude thinks before answering. Lower = fewer thinking tokens and cheaper simple lookups, at some risk of under-thinking harder requests. Anthropic only — OpenAI's chat models don't expose this.",
+   "default": "Low",
+   "description": "How hard Claude thinks before answering. Lower = fewer thinking tokens and cheaper simple lookups, at some risk of under-thinking harder requests. Anthropic only \u2014 OpenAI's chat models don't expose this.",
    "fieldname": "effort",
    "fieldtype": "Select",
    "label": "Anthropic Effort",
    "options": "Low\nMedium\nHigh\nMax"
   },
   {
-   "default": "20",
-   "description": "How many prior messages in a conversation are resent as context on each new turn. Lower = cheaper long conversations, at the cost of the AI \"forgetting\" older turns sooner.",
+   "default": "10",
+   "description": "How many prior turns (one user prompt + one assistant reply each) are resent as context on each new message. Lower = cheaper long conversations, at the cost of the AI \"forgetting\" older turns sooner.",
    "fieldname": "history_limit",
    "fieldtype": "Int",
-   "label": "History Messages Sent"
+   "label": "History Turns Sent"
   },
   {
    "fieldname": "column_break_cost",
@@ -135,7 +135,7 @@
   },
   {
    "default": "4096",
-   "description": "Hard ceiling on a single reply's output tokens. Doesn't affect the cost of short answers (they already stop on their own) — just caps the worst case.",
+   "description": "Hard ceiling on a single reply's output tokens. Doesn't affect the cost of short answers (they already stop on their own) \u2014 just caps the worst case.",
    "fieldname": "max_output_tokens",
    "fieldtype": "Int",
    "label": "Max Output Tokens"
@@ -162,7 +162,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-07-17 00:00:00.000000",
+ "modified": "2026-08-10 14:51:31.116161",
  "modified_by": "Administrator",
  "module": "GC AI",
  "name": "GC AI Settings",
@@ -179,6 +179,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

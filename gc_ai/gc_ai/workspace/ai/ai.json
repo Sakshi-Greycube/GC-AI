@@ -1,0 +1,106 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"OLEdnuWvvc\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">GC AI</span>\",\"col\":12}},{\"id\":\"MpeeJBTQd7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Go To GC AI\",\"col\":3}},{\"id\":\"YpxKUxVME3\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":4}},{\"id\":\"Y_ngUShQgO\",\"type\":\"card\",\"data\":{\"card_name\":\"Doctype\",\"col\":4}},{\"id\":\"tzmy7jS7x4\",\"type\":\"card\",\"data\":{\"card_name\":\"Report\",\"col\":4}}]",
+ "creation": "2026-08-10 17:26:16.042452",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "color-review-points",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "AI",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Settings",
+   "link_count": 1,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "GC AI Settings",
+   "link_count": 0,
+   "link_to": "GC AI Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Doctype",
+   "link_count": 2,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "GC AI Message",
+   "link_count": 0,
+   "link_to": "GC AI Message",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "GC AI Conversation",
+   "link_count": 0,
+   "link_to": "GC AI Conversation",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Report",
+   "link_count": 1,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "AI Token Usage Report",
+   "link_count": 0,
+   "link_to": "AI Token Usage Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "report_ref_doctype": "GC AI Message",
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-08-10 17:29:31.696728",
+ "modified_by": "Administrator",
+ "module": "GC AI",
+ "name": "AI",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 2.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Go To GC AI",
+   "type": "URL",
+   "url": "/app/gc-ai"
+  }
+ ],
+ "title": "AI"
+}

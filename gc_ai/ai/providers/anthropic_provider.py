@@ -6,6 +6,30 @@ Claude tool-use loop. A manual loop (not the beta Tool Runner) because each tool
 call has to be executed through Frappe Assistant Core's ToolRegistry and every
 chunk needs to be published to the browser in real time as it happens.
 
+Tool loading: ALWAYS_LOADED alone (see tool_bridge.py) defers every
+write/action tool (create/update/delete/submit/run_workflow/...), so nearly
+any real request had to pay for a whole extra loop iteration — Claude calling
+its own Tool Search Tool to find the tool it actually needed before it could
+use it. tool_bridge.get_tools_for_provider("Anthropic", query=...) now folds
+in the same local scorer OpenAI's path uses to pre-load whatever it predicts
+is relevant, skipping that round-trip for the common case while everything
+else stays deferred and reachable through the search tool exactly as before.
+
+Extended thinking: only requested on the loop's first API call, not every
+iteration. The first call is where Claude decides an approach and picks
+tool(s); once a tool result comes back, subsequent calls are mostly relaying
+or continuing that plan, which benefits far less from paying for another
+round of thinking tokens.
+
+Not every model supports adaptive thinking (Haiku 4.5 rejects it outright
+with a 400 invalid_request_error), and Anthropic doesn't expose which models
+do via any API we can check upfront. Rather than maintain a model allowlist
+that goes stale, the first call is tried with thinking and, on that specific
+error, retried once without it — and the model_id is remembered in
+_NO_ADAPTIVE_THINKING for the rest of this process's life so later turns for
+the same model skip straight to the no-thinking call instead of paying for
+a failed request every time.
+
 Prompt caching: two cache_control breakpoints keep the request cheap.
 1. On the system prompt (below) — this also caches `tools`, since Anthropic
    renders tools -> system -> messages and a breakpoint caches everything
@@ -27,6 +51,10 @@ from typing import Any
 from gc_ai.ai import tool_bridge
 
 DEFAULT_MAX_TOKENS = 4096
+
+# Models discovered (at runtime, this process only) to reject adaptive
+# thinking — see module docstring.
+_NO_ADAPTIVE_THINKING: set[str] = set()
 
 
 def run_turn(
@@ -61,24 +89,45 @@ def run_turn(
 		]
 
 	all_tool_calls: list[dict] = []
-	tools = tool_bridge.get_tools_for_provider("Anthropic")
+	tools = tool_bridge.get_tools_for_provider("Anthropic", query=tool_bridge.latest_user_content(history))
 	system = [{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}]
 
+	usage = {"input_tokens": 0, "output_tokens": 0, "cache_creation_tokens": 0, "cache_read_tokens": 0}
 	final_text = ""
-	for _ in range(max(1, max_tool_iterations)):
-		with client.messages.stream(
-			model=model_id,
-			max_tokens=max_output_tokens,
-			system=system,
-			thinking={"type": "adaptive"},
-			output_config={"effort": effort},
-			tools=tools,
-			messages=messages,
-		) as stream:
-			for event in stream:
-				if event.type == "content_block_delta" and event.delta.type == "text_delta":
-					on_event({"type": "text_delta", "text": event.delta.text})
-			response = stream.get_final_message()
+	for iteration in range(max(1, max_tool_iterations)):
+		want_thinking = iteration == 0 and model_id not in _NO_ADAPTIVE_THINKING
+		extra = {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}} if want_thinking else {}
+		try:
+			response = _stream_turn(
+				client,
+				model_id=model_id,
+				max_output_tokens=max_output_tokens,
+				system=system,
+				tools=tools,
+				messages=messages,
+				extra=extra,
+				on_event=on_event,
+			)
+		except anthropic.BadRequestError as e:
+			if want_thinking and "thinking" in str(e).lower():
+				_NO_ADAPTIVE_THINKING.add(model_id)
+				response = _stream_turn(
+					client,
+					model_id=model_id,
+					max_output_tokens=max_output_tokens,
+					system=system,
+					tools=tools,
+					messages=messages,
+					extra={},
+					on_event=on_event,
+				)
+			else:
+				raise
+
+		usage["input_tokens"] += response.usage.input_tokens
+		usage["output_tokens"] += response.usage.output_tokens
+		usage["cache_creation_tokens"] += response.usage.cache_creation_input_tokens or 0
+		usage["cache_read_tokens"] += response.usage.cache_read_input_tokens or 0
 
 		messages.append({"role": "assistant", "content": response.content})
 		final_text = "".join(block.text for block in response.content if block.type == "text")
@@ -114,7 +163,22 @@ def run_turn(
 	else:
 		final_text = final_text or "I ran out of tool-call iterations before finishing. Please try rephrasing or breaking the request into smaller steps."
 
-	return {"text": final_text, "tool_calls": all_tool_calls}
+	return {"text": final_text, "tool_calls": all_tool_calls, "usage": usage}
+
+
+def _stream_turn(client, *, model_id, max_output_tokens, system, tools, messages, extra, on_event):
+	with client.messages.stream(
+		model=model_id,
+		max_tokens=max_output_tokens,
+		system=system,
+		tools=tools,
+		messages=messages,
+		**extra,
+	) as stream:
+		for event in stream:
+			if event.type == "content_block_delta" and event.delta.type == "text_delta":
+				on_event({"type": "text_delta", "text": event.delta.text})
+		return stream.get_final_message()
 
 
 def _stringify(result: dict) -> str:

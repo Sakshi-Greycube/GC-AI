@@ -40,6 +40,10 @@ watch(
 function handleSend(text) {
 	emit("send", text);
 }
+
+function toolCalls(msg) {
+	return Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+}
 </script>
 
 <template>
@@ -75,14 +79,21 @@ function handleSend(text) {
 
 			<template v-else>
 				<template v-for="msg in messages" :key="msg.name">
+					<MessageBubble role="User" :content="msg.prompt" />
 					<ToolCallCard
-						v-if="msg.role === 'Tool'"
-						:name="msg.tool_name"
-						:input="msg.tool_input_json"
-						:result="msg.tool_result_json"
+						v-for="(call, i) in toolCalls(msg)"
+						:key="msg.name + '-tool-' + i"
+						:name="call.tool_name"
+						:input="call.input_json"
+						:result="call.result_json"
+						:is-error="!!call.is_error"
+					/>
+					<MessageBubble
+						v-if="msg.response"
+						role="Assistant"
+						:content="msg.response"
 						:is-error="!!msg.is_error"
 					/>
-					<MessageBubble v-else :role="msg.role" :content="msg.content" :is-error="!!msg.is_error" />
 				</template>
 
 				<template v-if="isStreamingActive">
