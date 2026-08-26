@@ -176,8 +176,18 @@ def _stream_turn(client, *, model_id, max_output_tokens, system, tools, messages
 		**extra,
 	) as stream:
 		for event in stream:
-			if event.type == "content_block_delta" and event.delta.type == "text_delta":
+			if event.type != "content_block_delta":
+				continue
+			if event.delta.type == "text_delta":
 				on_event({"type": "text_delta", "text": event.delta.text})
+			elif event.delta.type == "thinking_delta":
+				# Claude's actual extended-thinking trace, streamed live — lets
+				# the UI show a real "thinking about X" status instead of a
+				# generic spinner. Only fires when thinking was requested (see
+				# module docstring on _NO_ADAPTIVE_THINKING) — OpenAI turns and
+				# non-thinking Anthropic turns simply never emit this event,
+				# so the frontend falls back to its plain dots automatically.
+				on_event({"type": "thinking_delta", "text": event.delta.thinking})
 		return stream.get_final_message()
 
 

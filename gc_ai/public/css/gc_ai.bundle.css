@@ -1,6 +1,25 @@
 /* GC AI chat page — scoped under .gc-ai-page-wrapper so nothing leaks
    into other desk pages even though it's loaded globally via app_include_css. */
 
+.gc-ai-page-wrapper {
+	/* Deliberately its own brand palette, not Frappe's site-wide
+	   --primary-color — GC AI keeps a consistent identity even if the desk
+	   theme's accent changes. Teal reads as "assistant" without the
+	   generic-AI-purple cliché, and holds contrast fine in both themes. */
+	--gc-ai-accent: #0f9488;
+	--gc-ai-accent-light: #14b8a6;
+	--gc-ai-accent-soft: rgba(15, 148, 136, 0.12);
+	--gc-ai-accent-shadow: rgba(15, 148, 136, 0.28);
+}
+
+.gc-ai-page-wrapper .gc-ai-header-logo {
+	height: 45px;
+	width: auto;
+	margin-right: 10px;
+	margin-left: 15px;
+	align-self: center;
+}
+
 .gc-ai-page-wrapper .layout-main-section-wrapper,
 .gc-ai-page-wrapper .layout-main-section,
 .gc-ai-page-wrapper .page-body,
@@ -14,9 +33,21 @@
 	padding: 0 !important;
 }
 
+/* Sticky, explicitly — not just relying on .gc-ai-root's height calc to
+   keep it in view (defense in depth: still correct even if some future
+   change makes the page taller than the viewport again). */
+.gc-ai-page-wrapper .page-head {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background: var(--bg-color);
+}
+
 .gc-ai-root {
 	display: flex;
-	height: calc(100vh - var(--navbar-height, 60px) - 56px);
+	/* --gc-ai-page-head-height is measured live in gc_ai.js — see the
+	   comment there for why this can't be a hardcoded constant. */
+	height: calc(100vh - var(--navbar-height, 60px) - var(--gc-ai-page-head-height, 56px));
 	min-height: 480px;
 	background: var(--bg-color);
 	color: var(--text-color, var(--gray-800));
@@ -40,7 +71,7 @@
 	height: 26px;
 	border-radius: 50%;
 	border: 3px solid var(--border-color);
-	border-top-color: var(--primary-color, #6c5ce7);
+	border-top-color: var(--gc-ai-accent);
 	animation: gc-ai-spin 0.8s linear infinite;
 }
 
@@ -57,6 +88,11 @@
 	min-width: 270px;
 	display: flex;
 	flex-direction: column;
+	/* Without this, a flex column child can't shrink below its content's
+	   natural height in some browsers, so .gc-ai-conv-list's overflow:auto
+	   never actually kicks in — it just grows the sidebar (and the whole
+	   page with it) instead of scrolling internally. */
+	min-height: 0;
 	border-right: 1px solid var(--border-color);
 	background: var(--card-bg, var(--bg-color));
 }
@@ -65,8 +101,8 @@
 	margin: 14px;
 	padding: 10px 14px;
 	border-radius: var(--radius-md, 8px);
-	border: 1px solid var(--border-color);
-	background: linear-gradient(135deg, #6c5ce7 0%, #8e6cf1 100%);
+	border: none;
+	background: var(--gc-ai-accent);
 	color: #fff;
 	font-weight: 600;
 	display: flex;
@@ -74,11 +110,13 @@
 	justify-content: center;
 	gap: 8px;
 	cursor: pointer;
-	transition: filter 0.15s ease, transform 0.05s ease;
+	box-shadow: 0 1px 3px var(--gc-ai-accent-shadow);
+	transition: filter 0.15s ease, transform 0.05s ease, box-shadow 0.15s ease;
 }
 
 .gc-ai-new-btn:hover {
 	filter: brightness(1.08);
+	box-shadow: 0 2px 6px var(--gc-ai-accent-shadow);
 }
 
 .gc-ai-new-btn:active {
@@ -92,6 +130,7 @@
 
 .gc-ai-conv-list {
 	flex: 1;
+	min-height: 0;
 	overflow-y: auto;
 	padding: 0 8px 8px;
 }
@@ -108,12 +147,14 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 6px;
-	padding: 9px 10px;
+	padding: 9px 10px 9px 8px;
 	border-radius: 6px;
+	border-left: 3px solid transparent;
 	cursor: pointer;
 	font-size: 13px;
 	color: var(--text-color, var(--gray-800));
 	margin-bottom: 2px;
+	transition: background 0.1s ease, border-color 0.1s ease;
 }
 
 .gc-ai-conv-row:hover {
@@ -121,7 +162,8 @@
 }
 
 .gc-ai-conv-row.active {
-	background: rgba(108, 92, 231, 0.15);
+	background: var(--gc-ai-accent-soft);
+	border-left-color: var(--gc-ai-accent);
 	font-weight: 600;
 }
 
@@ -157,6 +199,7 @@
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	min-height: 0;
 }
 
 .gc-ai-chat-header {
@@ -187,6 +230,7 @@
 
 .gc-ai-messages {
 	flex: 1;
+	min-height: 0;
 	overflow-y: auto;
 	padding: 20px;
 	display: flex;
@@ -205,7 +249,7 @@
 	display: inline-block;
 	padding: 4px 12px;
 	border-radius: 999px;
-	background: linear-gradient(135deg, #6c5ce7 0%, #8e6cf1 100%);
+	background: linear-gradient(135deg, var(--gc-ai-accent) 0%, var(--gc-ai-accent-light) 100%);
 	color: #fff;
 	font-weight: 700;
 	font-size: 12px;
@@ -258,12 +302,12 @@
 }
 
 .gc-ai-avatar-bot {
-	background: linear-gradient(135deg, #6c5ce7 0%, #8e6cf1 100%);
+	background: linear-gradient(135deg, var(--gc-ai-accent) 0%, var(--gc-ai-accent-light) 100%);
 }
 
-.gc-ai-avatar-user {
-	background: var(--control-bg, #ccc);
-}
+/* User avatar is frappe.avatar()'s own markup now (profile photo or initials
+   circle, same as the top-right navbar) — sized by Frappe's built-in
+   avatar-small class, no custom sizing needed here. */
 
 .gc-ai-bubble {
 	position: relative;
@@ -271,20 +315,23 @@
 	border-radius: 14px;
 	background: var(--card-bg, var(--control-bg));
 	border: 1px solid var(--border-color);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 	font-size: 13.5px;
 	line-height: 1.55;
 	word-break: break-word;
 }
 
 .gc-ai-bubble-user {
-	background: linear-gradient(135deg, #6c5ce7 0%, #8e6cf1 100%);
+	background: var(--gc-ai-accent);
 	color: #fff;
 	border-color: transparent;
+	box-shadow: 0 2px 8px var(--gc-ai-accent-shadow);
 }
 
 .gc-ai-bubble-error {
 	border-color: #e03e3e;
 	background: var(--alert-bg-danger, rgba(224, 62, 62, 0.08));
+	box-shadow: none;
 }
 
 .gc-ai-bubble-content p {
@@ -343,7 +390,7 @@
 }
 
 .gc-ai-bubble-content a {
-	color: var(--primary-color, #6c5ce7);
+	color: var(--gc-ai-accent);
 }
 
 .gc-ai-cursor {
@@ -366,6 +413,44 @@
 	display: flex;
 	gap: 4px;
 	padding: 10px 0 10px 38px;
+}
+
+.gc-ai-thinking-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 780px;
+	margin: 6px 0 6px 38px;
+	padding: 8px 14px;
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	background: var(--card-bg, var(--bg-color));
+	font-size: 12.5px;
+	color: var(--text-muted, var(--subtle-fg));
+}
+
+.gc-ai-thinking-icon {
+	flex-shrink: 0;
+	color: var(--gc-ai-accent);
+	animation: gc-ai-pulse 1.4s ease-in-out infinite;
+}
+
+.gc-ai-thinking-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@keyframes gc-ai-pulse {
+	0%,
+	100% {
+		opacity: 0.45;
+		transform: scale(0.9);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.05);
+	}
 }
 
 .gc-ai-dot {
@@ -414,11 +499,12 @@
 	border: 1px solid var(--border-color);
 	border-radius: 10px;
 	background: var(--card-bg, var(--bg-color));
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 	overflow: hidden;
 }
 
 .gc-ai-tool-running {
-	border-color: #6c5ce7;
+	border-color: var(--gc-ai-accent);
 }
 
 .gc-ai-tool-error {
@@ -465,7 +551,7 @@
 }
 
 .gc-ai-tool-running .gc-ai-tool-status {
-	color: #6c5ce7;
+	color: var(--gc-ai-accent);
 }
 
 .gc-ai-tool-error .gc-ai-tool-status {
@@ -501,12 +587,30 @@
 
 /* Input bar */
 
+/* Wraps the input row + disclaimer as one unit so they stay grouped
+   together — explicitly sticky, not just "last flex child below the scroll
+   area", so it stays pinned to the bottom of the chat panel even if
+   something else ever makes .gc-ai-chat itself scrollable. */
+.gc-ai-input-wrap {
+	position: sticky;
+	bottom: 0;
+	background: var(--bg-color);
+	z-index: 5;
+}
+
 .gc-ai-input-bar {
 	display: flex;
 	align-items: flex-end;
 	gap: 10px;
-	padding: 14px 20px 18px;
+	padding: 14px 20px 4px;
 	border-top: 1px solid var(--border-color);
+}
+
+.gc-ai-disclaimer {
+	text-align: center;
+	font-size: 11px;
+	color: var(--text-muted, var(--subtle-fg));
+	padding: 4px 20px 10px;
 }
 
 .gc-ai-input {
@@ -520,11 +624,13 @@
 	max-height: 200px;
 	background: var(--control-bg, var(--bg-color));
 	color: var(--text-color, var(--gray-800));
+	transition: border-color 0.1s ease, box-shadow 0.1s ease;
 }
 
 .gc-ai-input:focus {
 	outline: none;
-	border-color: #6c5ce7;
+	border-color: var(--gc-ai-accent);
+	box-shadow: 0 0 0 3px var(--gc-ai-accent-soft);
 }
 
 .gc-ai-send-btn {
@@ -533,15 +639,23 @@
 	min-width: 36px;
 	border-radius: 50%;
 	border: none;
-	background: linear-gradient(135deg, #6c5ce7 0%, #8e6cf1 100%);
+	background: var(--gc-ai-accent);
 	color: #fff;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
+	box-shadow: 0 1px 3px var(--gc-ai-accent-shadow);
+	transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gc-ai-send-btn:hover:not(:disabled) {
+	filter: brightness(1.08);
+	box-shadow: 0 2px 6px var(--gc-ai-accent-shadow);
 }
 
 .gc-ai-send-btn:disabled {
 	opacity: 0.4;
 	cursor: default;
+	box-shadow: none;
 }

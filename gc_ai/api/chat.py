@@ -29,6 +29,7 @@ def get_chat_config():
 	return {
 		"models": settings.get_enabled_models(),
 		"default_model": settings.default_model,
+		"theme_color": settings.theme_color or "#0f9488",
 	}
 
 

@@ -8,13 +8,14 @@ const activeConversation = ref(null);
 const messages = ref([]);
 const models = ref([]);
 const defaultModel = ref("");
+const rootEl = ref(null);
 
 const bootLoading = ref(true);
 const messagesLoading = ref(false);
 const sending = ref(false);
 const errorMessage = ref("");
 
-const streaming = reactive({ text: "", tools: [] });
+const streaming = reactive({ text: "", tools: [], thinking: "" });
 
 let subscribedTo = null;
 
@@ -22,9 +23,45 @@ function call(method, args = {}) {
 	return frappe.call({ method: `gc_ai.api.chat.${method}`, args }).then((r) => r.message);
 }
 
+// gc_ai.bundle.css defines --gc-ai-accent(-light/-soft/-shadow) on
+// .gc-ai-page-wrapper as the default (teal) brand color. Overriding them here
+// as inline styles on .gc-ai-root — a descendant of that wrapper — wins the
+// cascade without touching the stylesheet, so GC AI Settings.theme_color can
+// restyle the whole page from just one admin-picked hex value. Every element
+// using these vars (buttons, bubbles, focus rings, etc.) lives inside
+// .gc-ai-root, so setting them there is enough — no need to reach further up
+// to .gc-ai-page-wrapper itself.
+function hexToRgb(hex) {
+	let h = (hex || "").replace("#", "");
+	if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+	const num = parseInt(h, 16);
+	if (h.length !== 6 || Number.isNaN(num)) return null;
+	return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function lightenToHex(rgb, amount) {
+	const mix = (channel) => Math.round(channel + (255 - channel) * amount);
+	return (
+		"#" +
+		[mix(rgb.r), mix(rgb.g), mix(rgb.b)].map((v) => v.toString(16).padStart(2, "0")).join("")
+	);
+}
+
+function applyThemeColor(hex) {
+	const rgb = hexToRgb(hex);
+	if (!rgb || !rootEl.value) return;
+	const style = rootEl.value.style;
+	style.setProperty("--gc-ai-accent", hex);
+	style.setProperty("--gc-ai-accent-light", lightenToHex(rgb, 0.18));
+	style.setProperty("--gc-ai-accent-soft", `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.12)`);
+	style.setProperty("--gc-ai-accent-shadow", `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.28)`);
+}
+
 function onChunk(event) {
 	if (event.type === "text_delta") {
 		streaming.text += event.text;
+	} else if (event.type === "thinking_delta") {
+		streaming.thinking += event.text;
 	} else if (event.type === "tool_call_start") {
 		streaming.tools.push({
 			id: event.id,
@@ -58,6 +95,7 @@ async function loadConfig() {
 	const cfg = await call("get_chat_config");
 	models.value = cfg.models || [];
 	defaultModel.value = cfg.default_model || "";
+	applyThemeColor(cfg.theme_color);
 }
 
 async function loadConversations() {
@@ -127,6 +165,7 @@ async function sendMessage(text) {
 	errorMessage.value = "";
 	streaming.text = "";
 	streaming.tools = [];
+	streaming.thinking = "";
 
 	try {
 		const result = await call("send_message", {
@@ -151,6 +190,7 @@ async function sendMessage(text) {
 		sending.value = false;
 		streaming.text = "";
 		streaming.tools = [];
+		streaming.thinking = "";
 	}
 }
 
@@ -172,7 +212,7 @@ onBeforeUnmount(() => unsubscribe());
 </script>
 
 <template>
-	<div class="gc-ai-root">
+	<div class="gc-ai-root" ref="rootEl">
 		<div v-if="bootLoading" class="gc-ai-boot">
 			<div class="gc-ai-spinner"></div>
 			<span>Loading GC AI…</span>

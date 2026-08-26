@@ -17,6 +17,8 @@
   "models",
   "default_model",
   "behavior_tab",
+  "appearance_section",
+  "theme_color",
   "system_prompt",
   "max_tool_iterations",
   "cost_section",
@@ -95,6 +97,18 @@
    "fieldname": "behavior_tab",
    "fieldtype": "Tab Break",
    "label": "Behavior"
+  },
+  {
+   "fieldname": "appearance_section",
+   "fieldtype": "Section Break",
+   "label": "Appearance"
+  },
+  {
+   "default": "#0f9488",
+   "description": "Accent color for the GC AI chat page (buttons, your own message bubbles, links, focus states). Applies immediately on next page load, no rebuild needed.",
+   "fieldname": "theme_color",
+   "fieldtype": "Color",
+   "label": "Theme Color"
   },
   {
    "default": "You are GC AI, an assistant embedded in a Frappe ERP site. You can read and modify the site's data through the tools provided, but every action runs strictly under the permissions of the current logged-in user ({{ user }}) \u2014 you cannot see or change anything that user is not allowed to. Be concise, confirm before destructive actions (delete, submit, cancel), and clearly state when a request was blocked by permissions.",
